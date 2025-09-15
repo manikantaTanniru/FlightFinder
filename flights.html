@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flight Finder Enhanced</title>
+  <style>
+    :root{
+      --bg:#0f172a; --card:#0b1324; --muted:#94a3b8; --line:#1e293b; --accent:#22d3ee; --ok:#34d399; --warn:#f59e0b; --err:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(1200px 700px at 10% 10%, #0b1225 0, var(--bg) 60%);color:#e5e7eb;font:16px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial}
+    .app{width:min(1400px,95vw);display:grid;gap:16px;padding:22px;border-radius:18px;background:linear-gradient(180deg,#0b1327,#0e1426);box-shadow:0 12px 36px rgba(0,0,0,.35)}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    h1{margin:0;font-size:clamp(20px,3vw,28px)}
+    .badge{padding:6px 10px;border:1px solid #133a52;background:#0b2239;border-radius:999px;color:var(--accent);font-weight:700;letter-spacing:.2px}
+    .enhanced-badge{padding:4px 8px;border:1px solid #34d399;background:#064e3b;border-radius:999px;color:var(--ok);font-size:12px;font-weight:600}
+    form{display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+    .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+    .grid .col-2{grid-column:span 2}
+    .grid .col-3{grid-column:span 3}
+    label{font-size:12px;color:var(--muted)}
+    input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #1f2b45;background:#0d1b2a;color:#e5e7eb}
+    input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(34,211,238,0.2)}
+    .controls{display:flex;gap:10px;flex-wrap:wrap}
+    button{background:#0b2239;color:#e5e7eb;border:1px solid #123457;padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:600;transition:all 0.2s}
+    button:hover{background:#0e2a46;transform:translateY(-1px)}
+    button:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+    .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .note{color:var(--muted);font-size:13px}
+    .results{display:grid;gap:10px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+    .flight{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+    .meta{display:flex;gap:14px;flex-wrap:wrap;color:#cbd5e1}
+    .pill{padding:4px 8px;border-radius:999px;border:1px solid #14324f;background:#0a1a2d;color:#cbd5e1;font-size:12px}
+    .price{font-weight:800;font-size:20px}
+    .loading{display:flex;gap:10px;align-items:center}
+    .spinner{width:16px;height:16px;border:3px solid #123457;border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .error{color:#fecaca;background:#7f1d1d33;border:1px solid #7f1d1d;padding:10px;border-radius:10px}
+    .success{color:#bbf7d0;background:#14532d33;border:1px solid #14532d;padding:10px;border-radius:10px}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .filters label{display:flex;align-items:center;gap:4px;cursor:pointer}
+    .filters input[type="checkbox"]{width:auto;margin:0}
+    .filters input[type="number"]{width:80px}
+    .hl{color:var(--ok)}
+    .warn{color:var(--warn)}
+    .stats{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0}
+    .stat{padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:12px}
+    .airport-suggestions{position:absolute;top:100%;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:8px;max-height:200px;overflow-y:auto;z-index:1000}
+    .airport-suggestion{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+    .airport-suggestion:hover{background:var(--line)}
+    .airport-suggestion:last-child{border-bottom:none}
+    .airport-input{position:relative}
+    .no-results{text-align:center;padding:40px;color:var(--muted)}
+    .retry-btn{background:var(--warn);border-color:var(--warn)}
+    .retry-btn:hover{background:#d97706}
+    .price-range{display:flex;gap:8px;align-items:center}
+    .price-range input{width:100px}
+    .advanced-filters{display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+    .advanced-filters.show{display:block}
+    .toggle-advanced{background:transparent;border:1px solid var(--line);color:var(--muted)}
+    .toggle-advanced:hover{background:var(--line);color:#e5e7eb}
+    
+    /* Enhanced Features Styles */
+    .enhanced-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+    .enhanced-panel h3{margin:0 0 12px 0;color:var(--accent);font-size:16px}
+    .real-time-data{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+    .real-time-item{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+    .real-time-item h4{margin:0 0 8px 0;color:var(--ok);font-size:14px}
+    .real-time-item p{margin:4px 0;font-size:12px;color:var(--muted)}
+    .recommendations{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+    .recommendation{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+    .recommendation h4{margin:0 0 8px 0;color:var(--warn);font-size:14px}
+    .price-alert{background:var(--bg);border:1px solid var(--warn);border-radius:8px;padding:12px;margin:8px 0}
+    .price-alert h4{margin:0 0 8px 0;color:var(--warn);font-size:14px}
+    .live-indicator{display:inline-block;width:8px;height:8px;background:var(--ok);border-radius:50%;animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+    .enhanced-toggle{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+    .enhanced-toggle:hover{background:#059669}
+    .feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px}
+    .feature-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;transition:all 0.2s}
+    .feature-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+    .feature-card h4{margin:0 0 8px 0;color:var(--accent)}
+    .feature-card p{margin:0;font-size:12px;color:var(--muted)}
+    .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:2000;justify-content:center;align-items:center}
+    .modal.show{display:flex}
+    .modal-content{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:600px;max-height:80vh;overflow-y:auto;margin:20px}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .modal-header h3{margin:0;color:var(--accent)}
+    .close-btn{background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer}
+    .close-btn:hover{color:var(--accent)}
+    
+    /* AI Chatbot Styles */
+    .chat-container{display:flex;flex-direction:column;height:400px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+    .chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+    .chat-message{display:flex;gap:8px;align-items:flex-start}
+    .chat-message.user{flex-direction:row-reverse}
+    .chat-message.assistant{flex-direction:row}
+    .message-bubble{max-width:70%;padding:12px 16px;border-radius:18px;font-size:14px;line-height:1.4}
+    .message-bubble.user{background:var(--accent);color:var(--bg);margin-left:auto}
+    .message-bubble.assistant{background:var(--line);color:#e5e7eb;margin-right:auto}
+    .message-bubble.error{background:#7f1d1d;color:#fecaca}
+    .message-bubble.success{background:#14532d;color:#bbf7d0}
+    .chat-input-container{display:flex;gap:8px;padding:16px;border-top:1px solid var(--line)}
+    .chat-input-container input{flex:1;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:#e5e7eb}
+    .chat-input-container input:focus{outline:none;border-color:var(--accent)}
+    .chat-input-container button{padding:12px 20px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;cursor:pointer;font-weight:600}
+    .chat-input-container button:hover{background:#0891b2}
+    .chat-input-container button:disabled{opacity:0.5;cursor:not-allowed}
+    .chat-actions{display:flex;gap:8px;padding:8px 16px;border-top:1px solid var(--line)}
+    .chat-action-btn{padding:6px 12px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:12px}
+    .chat-action-btn:hover{background:var(--line);color:#e5e7eb}
+    .ai-insights{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
+    .ai-insights h4{margin:0 0 8px 0;color:var(--accent);font-size:14px}
+    .ai-insights p{margin:4px 0;font-size:12px;color:var(--muted)}
+    .ai-suggestion{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;margin:4px 0;cursor:pointer;transition:all 0.2s}
+    .ai-suggestion:hover{border-color:var(--accent);background:var(--line)}
+    .typing-indicator{display:flex;gap:4px;align-items:center;color:var(--muted);font-size:12px}
+    .typing-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:typing 1.4s infinite}
+    .typing-dot:nth-child(2){animation-delay:0.2s}
+    .typing-dot:nth-child(3){animation-delay:0.4s}
+    @keyframes typing{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-10px)}}
+    .smart-search-modal{max-width:800px}
+    .smart-search-input{width:100%;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:#e5e7eb;font-size:16px;margin-bottom:16px}
+    .smart-search-input:focus{outline:none;border-color:var(--accent)}
+    .smart-search-suggestions{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+    .smart-search-suggestion{padding:12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;transition:all 0.2s;background:var(--card)}
+    .smart-search-suggestion:hover{border-color:var(--accent);background:var(--line)}
+    .smart-search-suggestion h4{margin:0 0 4px 0;color:var(--accent);font-size:14px}
+    .smart-search-suggestion p{margin:0;font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <main class="app" role="application" aria-label="Enhanced Flight search app">
+    <header>
+      <h1>✈️ Flight Finder Enhanced</h1>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="badge">Real-time flight search</div>
+        <div class="enhanced-badge" id="enhancedStatus">Enhanced: Loading...</div>
+      </div>
+    </header>
+
+    <form id="searchForm" novalidate>
+      <div class="grid">
+        <div class="col-2 airport-input">
+          <label for="origin">Origin Airport</label>
+          <input id="origin" name="origin" placeholder="SFO or San Francisco" required />
+          <div id="originSuggestions" class="airport-suggestions" style="display:none"></div>
+        </div>
+        <div class="col-2 airport-input">
+          <label for="destination">Destination Airport</label>
+          <input id="destination" name="destination" placeholder="SEA or Seattle" required />
+          <div id="destinationSuggestions" class="airport-suggestions" style="display:none"></div>
+        </div>
+        <div>
+          <label for="depart">Departure Date</label>
+          <input id="depart" name="depart" type="date" required />
+        </div>
+        <div>
+          <label for="return">Return Date (optional)</label>
+          <input id="return" name="return" type="date" />
+        </div>
+        <div>
+          <label for="adults">Passengers</label>
+          <select id="adults" name="adults">
+            <option value="1">1 Adult</option>
+            <option value="2">2 Adults</option>
+            <option value="3">3 Adults</option>
+            <option value="4">4 Adults</option>
+            <option value="5">5 Adults</option>
+            <option value="6">6 Adults</option>
+          </select>
+        </div>
+        <div>
+          <label for="cabin">Cabin Class</label>
+          <select id="cabin" name="cabin">
+            <option value="ECONOMY">Economy</option>
+            <option value="PREMIUM_ECONOMY">Premium Economy</option>
+            <option value="BUSINESS">Business</option>
+            <option value="FIRST">First Class</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="row">
+        <div class="controls">
+          <button type="submit" id="searchBtn">🔍 Search Flights</button>
+          <button type="button" id="reset">🔄 Reset</button>
+          <button type="button" id="toggleAdvanced" class="toggle-advanced">⚙️ Advanced</button>
+          <button type="button" id="toggleEnhanced" class="enhanced-toggle">🔮 Enhanced Features</button>
+        </div>
+        <div class="note">
+          <span id="modeNote" class="pill">Mode: API</span>
+          <span id="statusNote" class="pill">Ready</span>
+        </div>
+      </div>
+
+      <div class="advanced-filters" id="advancedFilters">
+        <div class="filters">
+          <label><input type="checkbox" id="nonstopOnly"> Non‑stop only</label>
+          <label><input type="checkbox" id="refundableOnly"> Refundable only</label>
+          <div class="price-range">
+            <label>Max Price: $<input type="number" id="maxPrice" placeholder="1000" min="0" /></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="filters">
+        <label>Sort by: 
+          <select id="sortBy">
+            <option value="price">💰 Lowest Price</option>
+            <option value="duration">⏱️ Shortest Duration</option>
+            <option value="depart">🕐 Earliest Departure</option>
+            <option value="arrive">🕐 Earliest Arrival</option>
+            <option value="stops">✈️ Fewest Stops</option>
+          </select>
+        </label>
+      </div>
+    </form>
+
+    <section id="statusArea" class="results"></section>
+    <section id="results" class="results" aria-live="polite"></section>
+    
+    <!-- Enhanced Features Panels -->
+    <div id="enhancedPanels" style="display:none">
+      <div class="enhanced-panel" id="realTimePanel">
+        <h3>🛩️ Real-Time Flight Data <span class="live-indicator"></span></h3>
+        <div id="realTimeData" class="real-time-data"></div>
+      </div>
+      
+      <div class="enhanced-panel" id="recommendationsPanel">
+        <h3>💡 Travel Recommendations</h3>
+        <div id="recommendations" class="recommendations"></div>
+      </div>
+      
+      <div class="enhanced-panel" id="alertsPanel">
+        <h3>🚨 Price Alerts & Deals</h3>
+        <div id="priceAlerts"></div>
+      </div>
+    </div>
+
+    <!-- AI Chatbot Panel -->
+    <div class="enhanced-panel" id="aiChatbotPanel" style="display:none">
+      <h3>🤖 AI Flight Assistant</h3>
+      <div class="chat-container">
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-container">
+          <input type="text" id="chatInput" placeholder="Ask me anything about flights..." />
+          <button id="sendChatBtn">Send</button>
+        </div>
+        <div class="chat-actions">
+          <button onclick="clearChat()" class="chat-action-btn">Clear Chat</button>
+          <button onclick="showChatHistory()" class="chat-action-btn">History</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature Cards -->
+    <div class="feature-grid" id="featureGrid" style="display:none">
+      <div class="feature-card" onclick="showAirportInfo()">
+        <h4>🏢 Airport Information</h4>
+        <p>Get detailed airport information including terminals, facilities, and services</p>
+      </div>
+      <div class="feature-card" onclick="showDestinationInfo()">
+        <h4>🌍 Destination Insights</h4>
+        <p>Discover hotels, attractions, restaurants, and local transportation options</p>
+      </div>
+      <div class="feature-card" onclick="showFlightStatus()">
+        <h4>✈️ Flight Status</h4>
+        <p>Check real-time flight status, gates, delays, and terminal information</p>
+      </div>
+      <div class="feature-card" onclick="showPriceAlerts()">
+        <h4>💰 Price Alerts</h4>
+        <p>Set up price alerts and get notified when flight prices drop</p>
+      </div>
+      <div class="feature-card" onclick="toggleAIChatbot()">
+        <h4>🤖 AI Assistant</h4>
+        <p>Chat with AI to get intelligent flight recommendations and answers</p>
+      </div>
+      <div class="feature-card" onclick="showIntelligentSearch()">
+        <h4>🔍 Smart Search</h4>
+        <p>Use natural language to search for flights and get AI-powered insights</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modals -->
+  <div id="airportModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🏢 Airport Information</h3>
+        <button class="close-btn" onclick="closeModal('airportModal')">&times;</button>
+      </div>
+      <div id="airportModalContent"></div>
+    </div>
+  </div>
+
+  <div id="destinationModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🌍 Destination Insights</h3>
+        <button class="close-btn" onclick="closeModal('destinationModal')">&times;</button>
+      </div>
+      <div id="destinationModalContent"></div>
+    </div>
+  </div>
+
+  <div id="flightStatusModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>✈️ Flight Status</h3>
+        <button class="close-btn" onclick="closeModal('flightStatusModal')">&times;</button>
+      </div>
+      <div id="flightStatusModalContent"></div>
+    </div>
+  </div>
+
+  <div id="priceAlertModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>💰 Price Alerts</h3>
+        <button class="close-btn" onclick="closeModal('priceAlertModal')">&times;</button>
+      </div>
+      <div id="priceAlertModalContent"></div>
+    </div>
+  </div>
+
+  <div id="smartSearchModal" class="modal">
+    <div class="modal-content smart-search-modal">
+      <div class="modal-header">
+        <h3>🔍 Smart Flight Search</h3>
+        <button class="close-btn" onclick="closeModal('smartSearchModal')">&times;</button>
+      </div>
+      <div id="smartSearchModalContent">
+        <input type="text" id="smartSearchInput" class="smart-search-input" placeholder="Ask me to find flights... (e.g., 'Find me cheap flights from New York to London next week')" />
+        <div class="smart-search-suggestions">
+          <div class="smart-search-suggestion" onclick="useSmartSearch('Find me the cheapest flights from SFO to SEA')">
+            <h4>💰 Cheapest Flights</h4>
+            <p>Find the most affordable options</p>
+          </div>
+          <div class="smart-search-suggestion" onclick="useSmartSearch('Show me non-stop flights from LAX to JFK')">
+            <h4>✈️ Non-Stop Flights</h4>
+            <p>Direct flights only</p>
+          </div>
+          <div class="smart-search-suggestion" onclick="useSmartSearch('Find me business class flights from Chicago to Miami')">
+            <h4>💼 Business Class</h4>
+            <p>Premium travel options</p>
+          </div>
+          <div class="smart-search-suggestion" onclick="useSmartSearch('What are the best flights for a weekend trip to Seattle?')">
+            <h4>🏖️ Weekend Getaway</h4>
+            <p>Short trip recommendations</p>
+          </div>
+        </div>
+        <div id="smartSearchResults"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Enhanced Flight Search App
+    const API_ENDPOINT = '/api/flights/search';
+    const AIRPORT_API_ENDPOINT = '/api/airports/search';
+    
+    // State Management
+    let currentResults = [];
+    let isLoading = false;
+    let enhancedEnabled = false;
+    let enhancedData = {};
+    let aiChatbotEnabled = false;
+    let chatHistory = [];
+
+    // DOM Elements
+    const $ = sel => document.querySelector(sel);
+    const statusArea = $('#statusArea');
+    const resultsEl = $('#results');
+    const searchBtn = $('#searchBtn');
+    const statusNote = $('#statusNote');
+    const modeNote = $('#modeNote');
+    const enhancedStatus = $('#enhancedStatus');
+    const enhancedPanels = $('#enhancedPanels');
+    const featureGrid = $('#featureGrid');
+
+    // Initialize app
+    function init() {
+      setupEventListeners();
+      checkEnhancedStatus();
+      prefillDefaults();
+    }
+
+    // Check enhanced features status
+    async function checkEnhancedStatus() {
+      try {
+        const response = await fetch('/api/health');
+        const data = await response.json();
+        enhancedEnabled = data.enhancedEnabled;
+        enhancedStatus.textContent = `Enhanced: ${enhancedEnabled ? 'Enabled' : 'Disabled'}`;
+        enhancedStatus.style.background = enhancedEnabled ? '#064e3b' : '#7f1d1d';
+        enhancedStatus.style.borderColor = enhancedEnabled ? '#34d399' : '#ef4444';
+      } catch (error) {
+        enhancedStatus.textContent = 'Enhanced: Unknown';
+        enhancedStatus.style.background = '#7f1d1d';
+        enhancedStatus.style.borderColor = '#ef4444';
+      }
+    }
+
+    // Enhanced search with all features
+    async function doSearch() {
+      const params = getParamsFromForm();
+      
+      if (!params.origin || !params.destination || !params.depart) {
+        setError('Please fill in Origin, Destination and Departure date.');
+        return;
+      }
+
+      // Validate dates
+      const departDate = new Date(params.depart);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      if (departDate < today) {
+        setError('Departure date cannot be in the past.');
+        return;
+      }
+
+      if (params.ret) {
+        const returnDate = new Date(params.ret);
+        if (returnDate < departDate) {
+          setError('Return date must be after departure date.');
+          return;
+        }
+      }
+
+      setLoading(true, 'Searching for flights...');
+      
+      try {
+        const url = new URL(API_ENDPOINT, location.origin);
+        Object.entries(params).forEach(([k, v]) => {
+          if (v) url.searchParams.set(k, v);
+        });
+        url.searchParams.set('includeEnhanced', enhancedEnabled);
+
+        const response = await fetch(url.toString());
+        if (!response.ok) {
+          throw new Error(`API error ${response.status}`);
+        }
+        
+        const data = await response.json();
+        const items = data.items || [];
+        
+        // Store enhanced data
+        enhancedData = {
+          realTimeData: data.realTimeData || {},
+          recommendations: data.recommendations || {},
+          alerts: data.alerts || []
+        };
+        
+        // Apply filters and sorting
+        const filteredItems = filterItineraries(items);
+        const sortedItems = sortItineraries(filteredItems, $('#sortBy').value);
+        
+        setLoading(false);
+        renderResults(sortedItems);
+        renderEnhancedData();
+        
+        if (sortedItems.length > 0) {
+          setSuccess(`Found ${sortedItems.length} flights!`);
+        }
+        
+      } catch (err) {
+        console.error('Search error:', err);
+        setLoading(false);
+        setError(`Search failed: ${err.message}`, true);
+      }
+    }
+
+    // Render enhanced data
+    function renderEnhancedData() {
+      if (!enhancedEnabled) return;
+
+      // Show enhanced panels
+      enhancedPanels.style.display = 'block';
+      featureGrid.style.display = 'grid';
+
+      // Render real-time data
+      renderRealTimeData();
+      
+      // Render recommendations
+      renderRecommendations();
+      
+      // Render price alerts
+      renderPriceAlerts();
+    }
+
+    function renderRealTimeData() {
+      const realTimeDataEl = $('#realTimeData');
+      const realTimeData = enhancedData.realTimeData;
+      
+      if (Object.keys(realTimeData).length === 0) {
+        realTimeDataEl.innerHTML = '<p>No real-time data available</p>';
+        return;
+      }
+
+      realTimeDataEl.innerHTML = Object.entries(realTimeData).map(([flightNumber, data]) => `
+        <div class="real-time-item">
+          <h4>${flightNumber}</h4>
+          <p><strong>Status:</strong> ${data.status || 'Unknown'}</p>
+          <p><strong>Gate:</strong> ${data.gate || 'TBD'}</p>
+          <p><strong>Terminal:</strong> ${data.terminal || 'TBD'}</p>
+          ${data.delay ? `<p><strong>Delay:</strong> ${data.delay} minutes</p>` : ''}
+          <p><strong>Weather:</strong> ${data.weather?.temperature}°C, ${data.weather?.condition}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderRecommendations() {
+      const recommendationsEl = $('#recommendations');
+      const recommendations = enhancedData.recommendations;
+      
+      if (Object.keys(recommendations).length === 0) {
+        recommendationsEl.innerHTML = '<p>No recommendations available</p>';
+        return;
+      }
+
+      recommendationsEl.innerHTML = Object.entries(recommendations).map(([key, value]) => `
+        <div class="recommendation">
+          <h4>${key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</h4>
+          <p>${Array.isArray(value) ? value.join(', ') : value}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderPriceAlerts() {
+      const alertsEl = $('#priceAlerts');
+      const alerts = enhancedData.alerts;
+      
+      if (!alerts || Object.keys(alerts).length === 0) {
+        alertsEl.innerHTML = '<p>No price alerts available</p>';
+        return;
+      }
+
+      alertsEl.innerHTML = alerts.map(alert => `
+        <div class="price-alert">
+          <h4>${alert.type.replace(/_/g, ' ').toUpperCase()}</h4>
+          <p>${alert.message}</p>
+          <p><strong>Recommendation:</strong> ${alert.recommendation}</p>
+          ${alert.discount ? `<p><strong>Discount:</strong> ${alert.discount}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // Toggle enhanced features
+    function toggleEnhanced() {
+      enhancedEnabled = !enhancedEnabled;
+      $('#toggleEnhanced').textContent = enhancedEnabled ? '🔮 Enhanced Features' : '📡 Basic Mode';
+      $('#toggleEnhanced').style.background = enhancedEnabled ? '#059669' : '#0b2239';
+      
+      if (enhancedEnabled) {
+        enhancedPanels.style.display = 'block';
+        featureGrid.style.display = 'grid';
+      } else {
+        enhancedPanels.style.display = 'none';
+        featureGrid.style.display = 'none';
+        // Also hide AI chatbot if enhanced features are disabled
+        if (aiChatbotEnabled) {
+          toggleAIChatbot();
+        }
+      }
+    }
+
+    // Modal functions
+    function showAirportInfo() {
+      const origin = $('#origin').value || 'SFO';
+      const destination = $('#destination').value || 'SEA';
+      
+      fetch(`/api/airport/${origin}`)
+        .then(res => res.json())
+        .then(data => {
+          $('#airportModalContent').innerHTML = `
+            <h4>${data.name}</h4>
+            <p><strong>City:</strong> ${data.city}</p>
+            <p><strong>Terminals:</strong> ${data.terminals}</p>
+            <p><strong>Facilities:</strong> ${data.facilities?.join(', ')}</p>
+          `;
+          $('#airportModal').classList.add('show');
+        })
+        .catch(err => {
+          $('#airportModalContent').innerHTML = '<p>Error loading airport information</p>';
+          $('#airportModal').classList.add('show');
+        });
+    }
+
+    function showDestinationInfo() {
+      const destination = $('#destination').value || 'SEA';
+      
+      fetch(`/api/destination/${destination}`)
+        .then(res => res.json())
+        .then(data => {
+          $('#destinationModalContent').innerHTML = `
+            <h4>${destination} Destination Guide</h4>
+            <p><strong>Hotels:</strong> ${data.hotels?.join(', ')}</p>
+            <p><strong>Attractions:</strong> ${data.attractions?.join(', ')}</p>
+            <p><strong>Restaurants:</strong> ${data.restaurants?.join(', ')}</p>
+            <p><strong>Transportation:</strong> ${data.transportation?.join(', ')}</p>
+            <p><strong>Weather:</strong> ${data.weather?.temperature}°C, ${data.weather?.condition}</p>
+          `;
+          $('#destinationModal').classList.add('show');
+        })
+        .catch(err => {
+          $('#destinationModalContent').innerHTML = '<p>Error loading destination information</p>';
+          $('#destinationModal').classList.add('show');
+        });
+    }
+
+    function showFlightStatus() {
+      const flightNumber = prompt('Enter flight number (e.g., UA1234):');
+      if (!flightNumber) return;
+      
+      const date = $('#depart').value || new Date().toISOString().split('T')[0];
+      
+      fetch(`/api/flight/${flightNumber}/status?date=${date}`)
+        .then(res => res.json())
+        .then(data => {
+          $('#flightStatusModalContent').innerHTML = `
+            <h4>Flight ${data.flightNumber}</h4>
+            <p><strong>Date:</strong> ${data.date}</p>
+            <p><strong>Status:</strong> ${data.status}</p>
+            <p><strong>Gate:</strong> ${data.gate}</p>
+            <p><strong>Terminal:</strong> ${data.terminal}</p>
+            ${data.delay ? `<p><strong>Delay:</strong> ${data.delay} minutes</p>` : ''}
+            <p><strong>Last Updated:</strong> ${new Date(data.lastUpdated).toLocaleString()}</p>
+          `;
+          $('#flightStatusModal').classList.add('show');
+        })
+        .catch(err => {
+          $('#flightStatusModalContent').innerHTML = '<p>Error loading flight status</p>';
+          $('#flightStatusModal').classList.add('show');
+        });
+    }
+
+    function showPriceAlerts() {
+      $('#priceAlertModalContent').innerHTML = `
+        <form id="priceAlertForm">
+          <div style="margin-bottom: 12px;">
+            <label>Origin: <input type="text" id="alertOrigin" value="${$('#origin').value || 'SFO'}" required /></label>
+          </div>
+          <div style="margin-bottom: 12px;">
+            <label>Destination: <input type="text" id="alertDestination" value="${$('#destination').value || 'SEA'}" required /></label>
+          </div>
+          <div style="margin-bottom: 12px;">
+            <label>Departure Date: <input type="date" id="alertDepart" value="${$('#depart').value || ''}" required /></label>
+          </div>
+          <div style="margin-bottom: 12px;">
+            <label>Max Price: $<input type="number" id="alertMaxPrice" placeholder="300" min="0" required /></label>
+          </div>
+          <div style="margin-bottom: 12px;">
+            <label>Email: <input type="email" id="alertEmail" placeholder="your@email.com" required /></label>
+          </div>
+          <button type="submit">Create Price Alert</button>
+        </form>
+      `;
+      $('#priceAlertModal').classList.add('show');
+      
+      // Handle form submission
+      $('#priceAlertForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const alertData = {
+          origin: $('#alertOrigin').value,
+          destination: $('#alertDestination').value,
+          depart: $('#alertDepart').value,
+          maxPrice: $('#alertMaxPrice').value,
+          email: $('#alertEmail').value
+        };
+        
+        try {
+          const response = await fetch('/api/price-alerts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(alertData)
+          });
+          const result = await response.json();
+          alert(`Price alert created! Alert ID: ${result.alertId}`);
+          closeModal('priceAlertModal');
+        } catch (err) {
+          alert('Error creating price alert');
+        }
+      });
+    }
+
+    function closeModal(modalId) {
+      $(`#${modalId}`).classList.remove('show');
+    }
+
+    // All other utility functions
+    function setLoading(loading, text = 'Searching flights...') {
+      isLoading = loading;
+      searchBtn.disabled = loading;
+      statusArea.innerHTML = loading ? `<div class="card loading"><span class="spinner"></span><span>${text}</span></div>` : '';
+      statusNote.textContent = loading ? 'Searching...' : 'Ready';
+    }
+
+    function setError(msg, showRetry = true) {
+      statusArea.innerHTML = `<div class="card error">
+        <div>${msg}</div>
+        ${showRetry ? '<button class="retry-btn" onclick="doSearch()">Retry Search</button>' : ''}
+      </div>`;
+      statusNote.textContent = 'Error';
+    }
+
+    function setSuccess(msg) {
+      statusArea.innerHTML = `<div class="card success">${msg}</div>`;
+    }
+
+    function fmtMoney(v, c = 'USD') {
+      try {
+        return new Intl.NumberFormat(undefined, { style: 'currency', currency: c }).format(v);
+      } catch {
+        return `$${v.toFixed(2)}`;
+      }
+    }
+
+    function fmtHM(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h ${m}m`;
+    }
+
+    function fmtTime(iso) {
+      try {
+        return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+      } catch {
+        return iso;
+      }
+    }
+
+    function fmtDate(iso) {
+      try {
+        return new Intl.DateTimeFormat(undefined, { month: 'short', day: '2-digit', weekday: 'short' }).format(new Date(iso));
+      } catch {
+        return iso;
+      }
+    }
+
+    function getAirportCode(input) {
+      const match = input.match(/\b([A-Z]{3})\b/);
+      return match ? match[1] : input;
+    }
+
+    // Airport search with debouncing
+    async function searchAirports(keyword, suggestionsEl) {
+      if (keyword.length < 2) {
+        suggestionsEl.style.display = 'none';
+        return;
+      }
+
+      try {
+        const response = await fetch(`${AIRPORT_API_ENDPOINT}?keyword=${encodeURIComponent(keyword)}`);
+        const data = await response.json();
+        
+        if (data.data && data.data.length > 0) {
+          suggestionsEl.innerHTML = data.data.map(airport => 
+            `<div class="airport-suggestion" data-code="${airport.iataCode}" data-name="${airport.name}">
+              <strong>${airport.iataCode}</strong> - ${airport.name}
+              <br><small>${airport.city}</small>
+            </div>`
+          ).join('');
+          suggestionsEl.style.display = 'block';
+        } else {
+          suggestionsEl.style.display = 'none';
+        }
+      } catch (error) {
+        console.error('Airport search error:', error);
+        suggestionsEl.style.display = 'none';
+      }
+    }
+
+    // Sorting functions
+    function sortItineraries(list, by) {
+      const copy = [...list];
+      switch (by) {
+        case 'price':
+          copy.sort((a, b) => a.price.total - b.price.total);
+          break;
+        case 'duration':
+          copy.sort((a, b) => a.durationMinutes - b.durationMinutes);
+          break;
+        case 'depart':
+          copy.sort((a, b) => new Date(a.segments[0].departAt) - new Date(b.segments[0].departAt));
+          break;
+        case 'arrive':
+          copy.sort((a, b) => new Date(a.segments[a.segments.length - 1].arriveAt) - new Date(b.segments[b.segments.length - 1].arriveAt));
+          break;
+        case 'stops':
+          copy.sort((a, b) => a.stops - b.stops);
+          break;
+      }
+      return copy;
+    }
+
+    // Filtering functions
+    function filterItineraries(list) {
+      const nonstop = $('#nonstopOnly').checked;
+      const refundable = $('#refundableOnly').checked;
+      const maxPrice = parseFloat($('#maxPrice').value);
+
+      return list.filter(item => {
+        if (nonstop && item.stops > 0) return false;
+        if (refundable && !item.refundable) return false;
+        if (maxPrice && item.price.total > maxPrice) return false;
+        return true;
+      });
+    }
+
+    // Results rendering
+    function renderResults(items) {
+      resultsEl.innerHTML = '';
+      currentResults = items;
+
+      if (!items.length) {
+        resultsEl.innerHTML = '<div class="card no-results">No flights found for those criteria. Try adjusting your search parameters.</div>';
+        return;
+      }
+
+      // Show stats
+      const stats = calculateStats(items);
+      const statsHtml = `
+        <div class="stats">
+          <div class="stat">${items.length} flights found</div>
+          <div class="stat">From ${fmtMoney(stats.minPrice)} to ${fmtMoney(stats.maxPrice)}</div>
+          <div class="stat">${stats.avgDuration} avg duration</div>
+          <div class="stat">${stats.nonstopCount} non-stop</div>
+        </div>
+      `;
+      resultsEl.innerHTML = statsHtml;
+
+      // Render flight cards
+      for (const f of items) {
+        const seg0 = f.segments[0];
+        const segN = f.segments[f.segments.length - 1];
+        const html = `
+          <article class="card flight" aria-label="Flight option">
+            <div>
+              <div class="meta">
+                <span class="pill">${seg0.origin} → ${segN.destination}</span>
+                <span class="pill">${f.stops === 0 ? 'Non‑stop' : f.stops + ' stop(s)'}</span>
+                <span class="pill">${fmtHM(f.durationMinutes)}</span>
+                <span class="pill">${f.cabin.replace('_', ' ')}</span>
+                ${f.refundable ? '<span class="pill hl">Refundable</span>' : ''}
+              </div>
+              <div class="meta">
+                <strong>${seg0.airline} ${seg0.flightNumber}</strong>
+                <span>${fmtDate(seg0.departAt)} • ${fmtTime(seg0.departAt)} → ${fmtTime(segN.arriveAt)}</span>
+              </div>
+              ${f.segments.length > 1 ? `
+                <div class="meta" style="font-size:11px;color:var(--muted)">
+                  Via: ${f.segments.slice(1, -1).map(s => s.destination).join(', ')}
+                </div>
+              ` : ''}
+            </div>
+            <div>
+              <div class="price">${fmtMoney(f.price.total, f.price.currency)}</div>
+              <div class="note" style="text-align:right">${f.fareBasis || ''}</div>
+              <div class="controls" style="justify-content:flex-end;margin-top:6px">
+                <button onclick="selectFlight('${f.segments[0].flightNumber}')" aria-label="Select flight">
+                  Select Flight
+                </button>
+              </div>
+            </div>
+          </article>`;
+        const wrap = document.createElement('div');
+        wrap.innerHTML = html;
+        resultsEl.appendChild(wrap.firstElementChild);
+      }
+    }
+
+    function calculateStats(items) {
+      const prices = items.map(f => f.price.total);
+      const durations = items.map(f => f.durationMinutes);
+      return {
+        minPrice: Math.min(...prices),
+        maxPrice: Math.max(...prices),
+        avgDuration: Math.round(durations.reduce((a, b) => a + b, 0) / durations.length),
+        nonstopCount: items.filter(f => f.stops === 0).length
+      };
+    }
+
+    function getParamsFromForm() {
+      const f = $('#searchForm');
+      return {
+        origin: getAirportCode(f.origin.value.trim()),
+        destination: getAirportCode(f.destination.value.trim()),
+        depart: f.depart.value,
+        ret: f.return.value,
+        adults: f.adults.value,
+        cabin: f.cabin.value,
+        maxPrice: $('#maxPrice').value,
+        nonstopOnly: $('#nonstopOnly').checked,
+        refundableOnly: $('#refundableOnly').checked
+      };
+    }
+
+    // Event Listeners
+    function setupEventListeners() {
+      // Form submission
+      $('#searchForm').addEventListener('submit', e => {
+        e.preventDefault();
+        doSearch();
+      });
+
+      // Reset button
+      $('#reset').addEventListener('click', () => {
+        $('#searchForm').reset();
+        resultsEl.innerHTML = '';
+        statusArea.innerHTML = '';
+        enhancedPanels.style.display = 'none';
+        featureGrid.style.display = 'none';
+        currentResults = [];
+        statusNote.textContent = 'Ready';
+      });
+
+      // Advanced filters toggle
+      $('#toggleAdvanced').addEventListener('click', () => {
+        const advanced = $('#advancedFilters');
+        advanced.classList.toggle('show');
+        $('#toggleAdvanced').textContent = advanced.classList.contains('show') ? '⚙️ Hide Advanced' : '⚙️ Advanced';
+      });
+
+      // Enhanced features toggle
+      $('#toggleEnhanced').addEventListener('click', toggleEnhanced);
+
+      // Real-time filtering and sorting
+      ['sortBy', 'nonstopOnly', 'refundableOnly', 'maxPrice'].forEach(id => {
+        $(`#${id}`).addEventListener('change', () => {
+          if (currentResults.length > 0) {
+            const filtered = filterItineraries(currentResults);
+            const sorted = sortItineraries(filtered, $('#sortBy').value);
+            renderResults(sorted);
+          }
+        });
+      });
+
+      // Airport search with debouncing
+      ['origin', 'destination'].forEach(field => {
+        const input = $(`#${field}`);
+        const suggestions = $(`#${field}Suggestions`);
+        
+        input.addEventListener('input', () => {
+          clearTimeout(window.airportSearchTimeout);
+          window.airportSearchTimeout = setTimeout(() => {
+            searchAirports(input.value, suggestions);
+          }, 300);
+        });
+
+        input.addEventListener('blur', () => {
+          setTimeout(() => {
+            suggestions.style.display = 'none';
+          }, 200);
+        });
+
+        input.addEventListener('focus', () => {
+          if (input.value.length >= 2) {
+            searchAirports(input.value, suggestions);
+          }
+        });
+      });
+
+      // Airport suggestion selection
+      ['originSuggestions', 'destinationSuggestions'].forEach(suggestionsId => {
+        $(`#${suggestionsId}`).addEventListener('click', (e) => {
+          const suggestion = e.target.closest('.airport-suggestion');
+          if (suggestion) {
+            const code = suggestion.dataset.code;
+            const field = suggestionsId.replace('Suggestions', '');
+            $(`#${field}`).value = code;
+            $(`#${suggestionsId}`).style.display = 'none';
+          }
+        });
+      });
+
+      // Close modals when clicking outside
+      document.addEventListener('click', (e) => {
+        if (e.target.classList.contains('modal')) {
+          e.target.classList.remove('show');
+        }
+      });
+    }
+
+    function prefillDefaults() {
+      const today = new Date();
+      const in5 = new Date(today.getTime() + 5 * 86400000);
+      $('#origin').value = 'SFO';
+      $('#destination').value = 'SEA';
+      $('#depart').valueAsDate = in5;
+    }
+
+    // AI Chatbot Functions
+    function toggleAIChatbot() {
+      aiChatbotEnabled = !aiChatbotEnabled;
+      const chatbotPanel = $('#aiChatbotPanel');
+      const chatbotBtn = $('[onclick="toggleAIChatbot()"]');
+      
+      if (aiChatbotEnabled) {
+        chatbotPanel.style.display = 'block';
+        chatbotBtn.textContent = '🤖 AI Assistant (Active)';
+        chatbotBtn.style.background = '#059669';
+        initializeChatbot();
+      } else {
+        chatbotPanel.style.display = 'none';
+        chatbotBtn.textContent = '🤖 AI Assistant';
+        chatbotBtn.style.background = '#0b2239';
+      }
+    }
+
+    function initializeChatbot() {
+      const chatInput = $('#chatInput');
+      const sendBtn = $('#sendChatBtn');
+      
+      // Send message on Enter key
+      chatInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendChatMessage();
+        }
+      });
+      
+      // Send message on button click
+      sendBtn.addEventListener('click', sendChatMessage);
+      
+      // Add welcome message
+      if (chatHistory.length === 0) {
+        addChatMessage('assistant', 'Hello! I\'m your AI flight assistant. I can help you search for flights, compare prices, and provide travel recommendations. What would you like to know?');
+      }
+    }
+
+    async function sendChatMessage() {
+      const chatInput = $('#chatInput');
+      const message = chatInput.value.trim();
+      
+      if (!message) return;
+      
+      // Add user message
+      addChatMessage('user', message);
+      chatInput.value = '';
+      
+      // Show typing indicator
+      showTypingIndicator();
+      
+      try {
+        // Get current search context
+        const searchContext = getParamsFromForm();
+        
+        // Send to AI chatbot
+        const response = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, searchContext })
+        });
+        
+        const data = await response.json();
+        
+        // Remove typing indicator
+        hideTypingIndicator();
+        
+        // Add AI response
+        addChatMessage('assistant', data.message, data.data);
+        
+        // Handle special responses
+        if (data.type === 'flight_search' && data.data && data.data.flights) {
+          // Update search results with AI-found flights
+          currentResults = data.data.flights;
+          renderResults(data.data.flights);
+          renderEnhancedData();
+        }
+        
+      } catch (error) {
+        console.error('Chat error:', error);
+        hideTypingIndicator();
+        addChatMessage('assistant', 'I encountered an error processing your request. Please try again.', null, 'error');
+      }
+    }
+
+    function addChatMessage(type, message, data = null, messageType = 'normal') {
+      const chatMessages = $('#chatMessages');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `chat-message ${type}`;
+      
+      const bubbleDiv = document.createElement('div');
+      bubbleDiv.className = `message-bubble ${messageType}`;
+      bubbleDiv.textContent = message;
+      
+      messageDiv.appendChild(bubbleDiv);
+      chatMessages.appendChild(messageDiv);
+      
+      // Add AI insights if available
+      if (data && data.recommendations) {
+        const insightsDiv = document.createElement('div');
+        insightsDiv.className = 'ai-insights';
+        insightsDiv.innerHTML = `
+          <h4>💡 AI Insights</h4>
+          <p>${data.recommendations.map(r => r.message || r).join('<br>')}</p>
+        `;
+        messageDiv.appendChild(insightsDiv);
+      }
+      
+      // Scroll to bottom
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      
+      // Add to chat history
+      chatHistory.push({ type, message, data, timestamp: new Date().toISOString() });
+    }
+
+    function showTypingIndicator() {
+      const chatMessages = $('#chatMessages');
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'chat-message assistant';
+      typingDiv.id = 'typingIndicator';
+      typingDiv.innerHTML = `
+        <div class="message-bubble">
+          <div class="typing-indicator">
+            <span>AI is thinking</span>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+      `;
+      chatMessages.appendChild(typingDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function hideTypingIndicator() {
+      const typingIndicator = $('#typingIndicator');
+      if (typingIndicator) {
+        typingIndicator.remove();
+      }
+    }
+
+    function clearChat() {
+      const chatMessages = $('#chatMessages');
+      chatMessages.innerHTML = '';
+      chatHistory = [];
+      
+      // Clear chat history on server
+      fetch('/api/ai/chat/history', { method: 'DELETE' })
+        .catch(err => console.error('Clear chat error:', err));
+      
+      // Add welcome message
+      addChatMessage('assistant', 'Chat cleared! How can I help you with your flight search?');
+    }
+
+    function showChatHistory() {
+      const history = chatHistory.map(msg => 
+        `${msg.type}: ${msg.message} (${new Date(msg.timestamp).toLocaleTimeString()})`
+      ).join('\n');
+      
+      alert('Chat History:\n\n' + history);
+    }
+
+    // Smart Search Functions
+    function showIntelligentSearch() {
+      $('#smartSearchModal').classList.add('show');
+      
+      // Focus on input
+      setTimeout(() => {
+        $('#smartSearchInput').focus();
+      }, 100);
+      
+      // Add event listener for smart search
+      $('#smartSearchInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const query = e.target.value.trim();
+          if (query) {
+            useSmartSearch(query);
+          }
+        }
+      });
+    }
+
+    function useSmartSearch(query) {
+      $('#smartSearchInput').value = query;
+      performSmartSearch(query);
+    }
+
+    async function performSmartSearch(query) {
+      const resultsDiv = $('#smartSearchResults');
+      resultsDiv.innerHTML = '<div class="loading"><span class="spinner"></span><span>Searching with AI...</span></div>';
+      
+      try {
+        // Get current search context
+        const searchContext = getParamsFromForm();
+        
+        // Send to AI chatbot
+        const response = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: query, searchContext })
+        });
+        
+        const data = await response.json();
+        
+        // Display results
+        resultsDiv.innerHTML = `
+          <div class="ai-insights">
+            <h4>🤖 AI Response</h4>
+            <p>${data.message}</p>
+          </div>
+        `;
+        
+        // If it's a flight search, show the results
+        if (data.type === 'flight_search' && data.data && data.data.flights) {
+          const flights = data.data.flights;
+          const flightsHtml = flights.map(flight => `
+            <div class="card flight">
+              <div>
+                <div class="meta">
+                  <span class="pill">${flight.segments[0].origin} → ${flight.segments[flight.segments.length - 1].destination}</span>
+                  <span class="pill">${flight.stops === 0 ? 'Non-stop' : flight.stops + ' stop(s)'}</span>
+                  <span class="pill">${fmtHM(flight.durationMinutes)}</span>
+                </div>
+                <div class="meta">
+                  <strong>${flight.segments[0].airline} ${flight.segments[0].flightNumber}</strong>
+                  <span>${fmtDate(flight.segments[0].departAt)} • ${fmtTime(flight.segments[0].departAt)} → ${fmtTime(flight.segments[flight.segments.length - 1].arriveAt)}</span>
+                </div>
+              </div>
+              <div>
+                <div class="price">${fmtMoney(flight.price.total, flight.price.currency)}</div>
+                <button onclick="selectFlight('${flight.segments[0].flightNumber}')">Select</button>
+              </div>
+            </div>
+          `).join('');
+          
+          resultsDiv.innerHTML += `
+            <div class="ai-insights">
+              <h4>✈️ Found ${flights.length} Flights</h4>
+              ${flightsHtml}
+            </div>
+          `;
+        }
+        
+      } catch (error) {
+        console.error('Smart search error:', error);
+        resultsDiv.innerHTML = `
+          <div class="ai-insights">
+            <h4>❌ Error</h4>
+            <p>I encountered an error processing your search. Please try again.</p>
+          </div>
+        `;
+      }
+    }
+
+    // Global functions
+    window.selectFlight = function(flightNumber) {
+      alert(`Selected flight ${flightNumber}! In a real app, this would redirect to booking.`);
+    };
+
+    // Start the app
+    init();
+  </script>
+</body>
+</html>
